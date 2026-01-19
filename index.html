@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.23/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        .hidden { display: none; }
+        .upload-card.success { border-color: #10b981; background-color: #f0fdf4; }
+        .status-pill { font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 99px; }
+        .source-btn.active { background-color: #4f46e5; color: white; border-color: #4f46e5; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-900 font-sans">
+
+    <div id="setup-page" class="min-h-screen flex items-center justify-center p-4">
+        <div class="max-w-4xl w-full bg-white rounded-3xl shadow-2xl p-12 border">
+            <header class="mb-10 text-center">
+                <h1 class="text-4xl font-black tracking-tight">DATA GATEWAY</h1>
+                <p class="text-gray-400 mt-2">Upload your four core Excel files to initialize the dashboard.</p>
+            </header>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
+                <div id="card-BW_TEMP" class="upload-card border-2 p-6 rounded-2xl flex flex-col items-center gap-4 transition-all border-gray-100">
+                    <div class="text-3xl">📁</div>
+                    <p class="font-bold text-sm uppercase">BW Template</p>
+                    <span id="status-BW_TEMP" class="status-pill bg-gray-100 text-gray-400">PENDING</span>
+                    <input type="file" id="input-BW_TEMP" class="hidden" onchange="handleFileSelect(event, 'BW_TEMP')">
+                    <button onclick="document.getElementById('input-BW_TEMP').click()" class="bg-indigo-50 text-indigo-600 px-6 py-2 rounded-xl text-[10px] font-black hover:bg-indigo-100 uppercase">Select File</button>
+                </div>
+
+                <div id="card-BW_MAP" class="upload-card border-2 p-6 rounded-2xl flex flex-col items-center gap-4 transition-all border-gray-100">
+                    <div class="text-3xl">🗺️</div>
+                    <p class="font-bold text-sm uppercase">BW Mapping</p>
+                    <span id="status-BW_MAP" class="status-pill bg-gray-100 text-gray-400">PENDING</span>
+                    <input type="file" id="input-BW_MAP" class="hidden" onchange="handleFileSelect(event, 'BW_MAP')">
+                    <button onclick="document.getElementById('input-BW_MAP').click()" class="bg-indigo-50 text-indigo-600 px-6 py-2 rounded-xl text-[10px] font-black hover:bg-indigo-100 uppercase">Select File</button>
+                </div>
+
+                <div id="card-DW_TEMP" class="upload-card border-2 p-6 rounded-2xl flex flex-col items-center gap-4 transition-all border-gray-100">
+                    <div class="text-3xl">📁</div>
+                    <p class="font-bold text-sm uppercase">DW Template</p>
+                    <span id="status-DW_TEMP" class="status-pill bg-gray-100 text-gray-400">PENDING</span>
+                    <input type="file" id="input-DW_TEMP" class="hidden" onchange="handleFileSelect(event, 'DW_TEMP')">
+                    <button onclick="document.getElementById('input-DW_TEMP').click()" class="bg-indigo-50 text-indigo-600 px-6 py-2 rounded-xl text-[10px] font-black hover:bg-indigo-100 uppercase">Select File</button>
+                </div>
+
+                <div id="card-DW_MAP" class="upload-card border-2 p-6 rounded-2xl flex flex-col items-center gap-4 transition-all border-gray-100">
+                    <div class="text-3xl">🗺️</div>
+                    <p class="font-bold text-sm uppercase">DW Mapping</p>
+                    <span id="status-DW_MAP" class="status-pill bg-gray-100 text-gray-400">PENDING</span>
+                    <input type="file" id="input-DW_MAP" class="hidden" onchange="handleFileSelect(event, 'DW_MAP')">
+                    <button onclick="document.getElementById('input-DW_MAP').click()" class="bg-indigo-50 text-indigo-600 px-6 py-2 rounded-xl text-[10px] font-black hover:bg-indigo-100 uppercase">Select File</button>
+                </div>
+            </div>
+
+            <button id="launch-btn" disabled onclick="launchDashboard()" class="w-full py-5 rounded-2xl bg-gray-100 text-gray-400 font-black uppercase tracking-[0.2em] cursor-not-allowed transition-all text-sm">
+                Generate Command Center
+            </button>
+        </div>
+    </div>
+
+    <div id="dashboard-page" class="hidden p-8 animate-in fade-in duration-700">
+        <div class="max-w-7xl mx-auto">
+            <header class="flex justify-between items-end mb-8">
+                <div>
+                    <h2 class="text-5xl font-black tracking-tighter uppercase">Mapping Analysis</h2>
+                    <p class="text-gray-400 font-bold text-xs uppercase tracking-widest mt-2">Live Integrated Data Feed</p>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="exportToExcel()" class="bg-green-50 text-green-600 border border-green-200 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-green-100">Export Excel</button>
+                    <button onclick="exportToPDF()" class="bg-red-50 text-red-600 border border-red-200 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-red-100">Export PDF</button>
+                    <button onclick="location.reload()" class="bg-gray-100 text-gray-600 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest">New Upload</button>
+                </div>
+            </header>
+
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                <div class="bg-white p-6 rounded-3xl border shadow-sm"><p class="text-gray-400 text-[10px] font-black uppercase">Health</p><p id="stat-percent" class="text-5xl font-black text-indigo-600">0%</p></div>
+                <div class="bg-white p-6 rounded-3xl border shadow-sm"><p class="text-gray-400 text-[10px] font-black uppercase">Found (Y)</p><p id="stat-present" class="text-5xl font-black text-green-500">0</p></div>
+                <div class="bg-white p-6 rounded-3xl border shadow-sm"><p class="text-gray-400 text-[10px] font-black uppercase">Missing (N)</p><p id="stat-missing" class="text-5xl font-black text-red-500">0</p></div>
+                <div class="bg-white p-6 rounded-3xl border shadow-sm"><p class="text-gray-400 text-[10px] font-black uppercase">Total</p><p id="stat-total" class="text-5xl font-black text-gray-800">0</p></div>
+            </div>
+
+            <div class="bg-white p-5 rounded-2xl shadow-sm border flex flex-wrap gap-4 mb-6 items-center">
+                <div class="flex border rounded-xl overflow-hidden">
+                    <button onclick="setSource('BW')" id="btn-BW" class="source-btn active px-6 py-3 text-[10px] font-black uppercase border-r tracking-widest">BW Source</button>
+                    <button onclick="setSource('DW')" id="btn-DW" class="source-btn px-6 py-3 text-[10px] font-black uppercase tracking-widest">DW Source</button>
+                </div>
+                <select id="state-filter" onchange="render()" class="bg-gray-50 border-none p-3 rounded-xl text-xs font-black uppercase tracking-widest"></select>
+                <select id="year-filter" onchange="render()" class="bg-gray-50 border-none p-3 rounded-xl text-xs font-black uppercase tracking-widest"></select>
+                <label class="flex items-center gap-3 text-[10px] font-black text-red-500 uppercase tracking-widest ml-auto cursor-pointer bg-red-50 px-4 py-3 rounded-xl">
+                    <input type="checkbox" id="missing-only" onchange="render()" class="w-4 h-4 accent-red-500"> SHOW MISSING ONLY
+                </label>
+            </div>
+
+            <div class="bg-white rounded-3xl shadow-xl border overflow-hidden">
+                <table class="w-full text-left" id="main-table">
+                    <thead class="bg-gray-50 border-b">
+                        <tr>
+                            <th class="p-6 text-[10px] font-black text-gray-400 uppercase tracking-widest">Metric Designation</th>
+                            <th class="p-6 text-center text-[10px] font-black text-gray-400 uppercase tracking-widest">Q1</th>
+                            <th class="p-6 text-center text-[10px] font-black text-gray-400 uppercase tracking-widest">Q2</th>
+                            <th class="p-6 text-center text-[10px] font-black text-gray-400 uppercase tracking-widest">Q3</th>
+                            <th class="p-6 text-center text-[10px] font-black text-gray-400 uppercase tracking-widest">Q4</th>
+                        </tr>
+                    </thead>
+                    <tbody id="grid-body" class="divide-y divide-gray-100 text-sm"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let fullData = [];
+        let currentSource = 'BW';
+        let uploaded = { BW_TEMP: false, BW_MAP: false, DW_TEMP: false, DW_MAP: false };
+
+        async function handleFileSelect(event, type) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const pill = document.getElementById(`status-${type}`);
+            const card = document.getElementById(`card-${type}`);
+            pill.innerText = "UPLOADING...";
+            pill.className = "status-pill bg-blue-100 text-blue-600";
+            const fd = new FormData();
+            fd.append("file_type", type); fd.append("file", file);
+            try {
+                const res = await fetch('http://127.0.0.1:8080/upload', { method: 'POST', body: fd });
+                if (res.ok) {
+                    uploaded[type] = true;
+                    card.classList.add('success');
+                    pill.innerText = "READY";
+                    pill.className = "status-pill bg-green-100 text-green-600";
+                    if(Object.values(uploaded).every(v => v === true)) {
+                        const btn = document.getElementById('launch-btn');
+                        btn.disabled = false;
+                        btn.className = "w-full py-5 rounded-2xl bg-indigo-600 text-white font-black uppercase tracking-[0.2em] shadow-2xl hover:bg-indigo-700 cursor-pointer transition-all";
+                    }
+                }
+            } catch (err) { pill.innerText = "ERROR"; pill.className = "status-pill bg-red-100 text-red-600"; }
+        }
+
+        function setSource(src) {
+            currentSource = src;
+            document.querySelectorAll('.source-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(`btn-${src}`).classList.add('active');
+            render();
+        }
+
+        function launchDashboard() {
+            document.getElementById('setup-page').classList.add('hidden');
+            document.getElementById('dashboard-page').classList.remove('hidden');
+            const ws = new WebSocket('ws://127.0.0.1:8080/ws');
+            ws.onmessage = (e) => {
+                fullData = JSON.parse(e.data);
+                updateFilters(); // Now calling the dedicated filter function
+                render();
+            };
+        }
+
+        // NEW: Dedicated Filter function to handle Year & State logic
+        function updateFilters() {
+            const sF = document.getElementById('state-filter');
+            const yF = document.getElementById('year-filter');
+
+            // 1. Handle States
+            const states = [...new Set(fullData.map(d => d.State))].sort();
+            sF.innerHTML = '<option value="All">All Regions</option>';
+            states.forEach(s => sF.add(new Option(s, s)));
+
+            // 2. Handle Years (Fixes 312025 and ensures 2026 is visible)
+            let years = [...new Set(fullData.map(d => d.Year))];
+            
+            // Filter out any data that didn't parse into exactly 4 digits
+            years = years.filter(y => y.toString().length === 4);
+            
+            // Ensure 2026 is present if it's in your Excel
+            if (!years.includes("2026")) years.push("2026");
+            
+            years.sort();
+            yF.innerHTML = '<option value="All">All Years</option>';
+            years.forEach(y => yF.add(new Option(y, y)));
+        }
+
+        function render() {
+            const state = document.getElementById('state-filter').value;
+            const year = document.getElementById('year-filter').value;
+            const onlyM = document.getElementById('missing-only').checked;
+            const body = document.getElementById('grid-body');
+            
+            const filtered = fullData.filter(d => 
+                (d.Source === currentSource) && 
+                (state === "All" || d.State === state) && 
+                (year === "All" || d.Year.toString() === year.toString())
+            );
+
+            const map = {};
+            filtered.forEach(d => {
+                if(!map[d.Metric]) map[d.Metric] = { Q1:null, Q2:null, Q3:null, Q4:null };
+                map[d.Metric][d.Quarter] = d.Presence;
+            });
+
+            let t=0, p=0, m=0;
+            body.innerHTML = '';
+            Object.keys(map).sort().forEach(name => {
+                const qs = map[name];
+                const isMissing = Object.values(qs).some(v => v === 0);
+                if(onlyM && !isMissing) return;
+
+                const tr = document.createElement('tr');
+                let html = `<td class="p-6 font-bold text-gray-700">${name}</td>`;
+                ['Q1','Q2','Q3','Q4'].forEach(q => {
+                    const val = qs[q];
+                    if(val !== null) { t++; val === 1 ? p++ : m++; }
+                    let icon = val === 1 ? '<span class="text-green-500 font-bold">✔</span>' : 
+                               val === 0 ? '<span class="text-red-500 font-bold">✘</span>' : '<span class="text-gray-300">-</span>';
+                    html += `<td class="p-6 text-center text-xl">${icon}</td>`;
+                });
+                tr.innerHTML = html;
+                body.appendChild(tr);
+            });
+            document.getElementById('stat-percent').innerText = t>0?Math.round((p/t)*100)+'%':'0%';
+            document.getElementById('stat-present').innerText = p;
+            document.getElementById('stat-missing').innerText = m;
+            document.getElementById('stat-total').innerText = t;
+        }
+
+        function exportToExcel() {
+            const state = document.getElementById('state-filter').value;
+            const year = document.getElementById('year-filter').value;
+            const table = document.getElementById("main-table");
+            
+            // Create a clone of the table to modify symbols to text
+            const clone = table.cloneNode(true);
+            clone.querySelectorAll('td').forEach(td => {
+                if (td.innerHTML.includes('✔')) td.innerText = 'Y';
+                else if (td.innerHTML.includes('✘')) td.innerText = 'N';
+                else if (td.innerText === '-') td.innerText = '-';
+            });
+
+            const wb = XLSX.utils.table_to_book(clone, {sheet: "Mapping_Report"});
+            const fileName = `${state}_${currentSource}_${year}_Mapping.xlsx`;
+            XLSX.writeFile(wb, fileName);
+        }
+
+        function exportToPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF('p', 'pt', 'a4');
+            const state = document.getElementById('state-filter').value;
+            const year = document.getElementById('year-filter').value;
+            
+            const title = `Mapping Analysis: ${state} | ${currentSource} | ${year}`;
+            doc.setFontSize(14);
+            doc.text(title, 40, 40);
+
+            // Convert symbols to text for PDF generation
+            const rows = [];
+            const headers = ["Metric Designation", "Q1", "Q2", "Q3", "Q4"];
+            
+            document.querySelectorAll('#grid-body tr').forEach(tr => {
+                const rowData = [];
+                tr.querySelectorAll('td').forEach((td, index) => {
+                    if (index === 0) {
+                        rowData.push(td.innerText);
+                    } else {
+                        if (td.innerHTML.includes('✔')) rowData.push('Y');
+                        else if (td.innerHTML.includes('✘')) rowData.push('N');
+                        else rowData.push('-');
+                    }
+                });
+                rows.push(rowData);
+            });
+
+            doc.autoTable({
+                head: [headers],
+                body: rows,
+                startY: 60,
+                theme: 'grid',
+                styles: { fontSize: 8 },
+                headStyles: { fillGray: [100, 100, 100] }
+            });
+
+            const fileName = `${state}_${currentSource}_${year}_Mapping.pdf`;
+            doc.save(fileName);
+        }
+    </script>
+</body>
+</html>
